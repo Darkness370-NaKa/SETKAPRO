@@ -168,13 +168,15 @@ export default function BracketBuilder({client,canEdit,canManage=canEdit,onMessa
   if(!canManageStructure)return;
   const source=brackets.find(b=>b.id===id);
   if(!source)return;
+  const sourceCategory=categories.find(c=>c.id===source.category_id);
+  if(!sourceCategory){onMessage("Не найдена категория исходной сетки; копирование остановлено.");return}
   if(!confirm("Создать копию сетки? Участники и структура сохранятся, результаты и нарушения будут очищены."))return;
   setBusy(true);
   const sourceResult=await fetchAll(client.from("matches").select("*").eq("bracket_id",id).order("round_no").order("match_no"));
   const sourceMatches=sourceResult.data;
   const readError=sourceResult.error;
   if(readError||!sourceMatches){onMessage("Не удалось прочитать исходную сетку: "+(readError?.message||"ошибка"));setBusy(false);return}
-  const {data:copy,error}=await client.from("brackets").insert({name:source.name+" — копия",category_id:source.category_id,format:source.format}).select("*").single();
+  const {data:copy,error}=await client.from("brackets").insert({tournament_id:sourceCategory.tournament_id,name:source.name+" — копия",category_id:source.category_id,format:source.format}).select("*").single();
   if(error||!copy){onMessage("Не удалось создать копию: "+(error?.message||"ошибка"));setBusy(false);return}
   const idMap=new Map(sourceMatches.map((m:any)=>[m.id,crypto.randomUUID()]));
   const rows=sourceMatches.map((m:any)=>({id:idMap.get(m.id),bracket_id:copy.id,round_no:m.round_no,match_no:m.match_no,bracket_side:m.bracket_side,athlete_a_id:m.athlete_a_id,athlete_b_id:m.athlete_b_id,score_a:null,score_b:null,status:m.status==="bye"&&Boolean(m.athlete_a_id)!==Boolean(m.athlete_b_id)?"bye":"pending",winner_id:m.status==="bye"?(m.athlete_a_id||m.athlete_b_id||null):null,fouls_a:0,fouls_b:0,remarks_a:0,remarks_b:0,finish_reason:null,next_match_id:m.next_match_id?idMap.get(m.next_match_id)||null:null,next_slot:m.next_slot,loser_next_match_id:m.loser_next_match_id?idMap.get(m.loser_next_match_id)||null:null,loser_next_slot:m.loser_next_slot}));
@@ -264,7 +266,7 @@ export default function BracketBuilder({client,canEdit,canManage=canEdit,onMessa
   }
   setBusy(true);
   const name=bracketName.trim()||category.name+" — "+(format==="single"?"олимпийская сетка":format==="double"?"двойное выбывание":"круговая система");
-  const {data:created,error}=await client.from("brackets").insert({category_id:category.id,name,format}).select("*").single();
+  const {data:created,error}=await client.from("brackets").insert({tournament_id:category.tournament_id,category_id:category.id,name,format}).select("*").single();
   if(error||!created){onMessage("Не удалось создать сетку: "+(error?.message||"нет ответа"));setBusy(false);return}
   let rows:any[]=[];
   if(format==="rr"){
