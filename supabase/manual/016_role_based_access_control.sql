@@ -9,6 +9,11 @@ drop policy if exists clubs_read_authenticated on public.clubs;
 drop policy if exists clubs_staff_insert on public.clubs;
 drop policy if exists clubs_staff_update on public.clubs;
 drop policy if exists clubs_staff_delete on public.clubs;
+drop policy if exists clubs_manage_staff on public.clubs;
+drop policy if exists athletes_manage_staff on public.athletes;
+drop policy if exists categories_manage_staff on public.tournament_categories;
+drop policy if exists brackets_manage_staff on public.brackets;
+drop policy if exists matches_manage_staff on public.bracket_matches;
 
 drop policy if exists athletes_read_authenticated on public.athletes;
 drop policy if exists athletes_staff_insert on public.athletes;
